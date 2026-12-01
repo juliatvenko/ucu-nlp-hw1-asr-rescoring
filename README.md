@@ -26,6 +26,7 @@ More details: `docs/corpus.md` (data and models), `docs/results.md` (method and 
 | `compare.py` | Compares pairs of models (McNemar exact test) |
 | `errors.py` | Groups errors into types and prints examples |
 | `bonus.py` | Compares KenLM with a small LLM (Qwen2.5-1.5B): accuracy, speed, memory |
+| `export_errors.py` | Writes the errors of KenLM 3gram_100 and the LLM to `results/errors.xlsx` |
 | `data/ua_asr_hypotheses_500.jsonl` | Evaluation set: 500 records, a reference and 8 candidates each |
 
 Large files (corpus, models) are not in the repository. The steps below recreate them.
@@ -49,6 +50,7 @@ conda create -n asr-lm python=3.11 -y
 conda activate asr-lm
 pip install ./kenlm
 pip install torch transformers   # only for bonus.py
+pip install openpyxl             # only for export_errors.py
 ```
 
 ### 3. Corpus
@@ -75,6 +77,7 @@ python score.py | tee results/accuracy.txt
 python compare.py | tee results/compare.txt
 python errors.py | tee results/errors.txt
 python bonus.py | tee results/bonus.txt
+python export_errors.py
 ```
 
 ### 6. Build the report

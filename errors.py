@@ -10,6 +10,7 @@ Types (selected candidate vs reference, after normalize()):
 Usage: python errors.py   (run after score.py)
 """
 import json
+import os
 import re
 from collections import Counter
 
@@ -63,3 +64,13 @@ print(f"  {len(fixed)} records")
 for u in fixed[:5]:
     show("1gram_100", results["1gram_100"][u])
     show("2gram_100", results["2gram_100"][u])
+
+# Bonus: the same error types for the LLM (results/llm.jsonl is written by bonus.py)
+if os.path.exists("results/llm.jsonl"):
+    llm_errors = [r for r in load("llm").values() if not r["correct"]]
+    counts = Counter(error_type(r["reference"], r["selected"]) for r in llm_errors)
+    print(f"\nLLM: {len(llm_errors)} errors, {dict(counts.most_common())}")
+    for t in ["split", "longer", "shorter", "word"]:
+        print(f"\n== LLM {t}")
+        for r in [r for r in llm_errors if error_type(r["reference"], r["selected"]) == t][:4]:
+            show("llm", r)

@@ -7,3 +7,5 @@ models/
 __pycache__/
 .DS_Store
 .claude/
+CLAUDE.md
+HW1-ASR-rescoring-assignment.md

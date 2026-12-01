@@ -1,2 +1,3 @@
-KenLM 3gram_100: accuracy 0.888 | load 0.48 s | scoring 0.095 s (0.02 ms/sentence) | model 1316 MB | process peak RSS 929 MB
-LLM Qwen/Qwen2.5-1.5B (mps, fp16): accuracy 0.508 | load 5.63 s | scoring 211.811 s (52.95 ms/sentence) | model 2944 MB | process peak RSS 3417 MB
+KenLM 3gram_100: accuracy 0.888 | load 0.57 s | scoring 0.069 s (0.02 ms/sentence) | model 1316 MB | process peak RSS 735 MB
+LLM Qwen/Qwen2.5-1.5B (mps, fp16): accuracy 0.508 | load 6.74 s | scoring 211.840 s (52.96 ms/sentence) | model 2944 MB | process peak RSS 2943 MB
+LLM scores that are NaN or inf: 0 of 4000

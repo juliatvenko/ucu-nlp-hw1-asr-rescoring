@@ -18,9 +18,10 @@
 \newcommand{\ua}[1]{\textit{#1}}
 
 \title{Rescoring Ukrainian ASR Hypotheses\\with Classical N-gram Language Models}
-\author{\TBD{your name}\\UCU, NLP course --- Homework 1}
+\author{Yuliia Lytvynenko\\UCU, NLP course --- Homework 1}
 \date{\today}
 
+\emergencystretch=1em
 \begin{document}
 \maketitle
 
@@ -28,34 +29,34 @@
 
 An ASR system often produces several candidate transcriptions (N-best hypotheses).
 They differ by small spelling, grammar or word errors.
-In this work, we train classical n-gram language models (LMs) with KenLM
-and use them to select the most fluent candidate.
+In this work, classical n-gram language models (LMs) are trained with KenLM
+and used to select the most fluent candidate.
 
 The evaluation set has 500 records. Each record has a reference sentence and 8 candidates.
 In all records, the reference is one of the candidates (always candidate 0).
 The sentences are Ukrainian news headlines, about 9 words long on average.
 
-For each candidate we compute perplexity and select the candidate with the lowest value.
-We report exact-match accuracy and analyse the errors.
-We compare 1-, 2- and 3-gram models trained on three corpus sizes (10\%, 50\%, 100\%).
+For each candidate, perplexity is computed, and the candidate with the lowest value is selected.
+Exact-match accuracy is reported, and the errors are analysed.
+Models of order 1, 2 and 3 are trained on three corpus sizes (10\%, 50\%, 100\%) and compared.
 
 \section{Training Corpus}
 
 \subsection{Source}
 
-We use UberText 2.0, the \textbf{news} subcorpus, \textbf{tokenized} layer
+UberText 2.0 is used: the \textbf{news} subcorpus, \textbf{tokenized} layer
 (\url{https://lang.org.ua/en/ubertext/}).
 In this layer, each line is one sentence, and punctuation is split into separate tokens.
-We chose news because the evaluation sentences are news headlines.
+News was chosen because the evaluation sentences are news headlines.
 The full file has 126,172,038 lines (3.3\,GB compressed).
 
 \subsection{Sampling}
 
-The full corpus is too large for this task, so we use a 5\% random sample
+The full corpus is too large for this task, so a 5\% random sample is used
 (each line is kept with probability 0.05, seed 42).
 A simpler option is to take the first N lines of the file.
-We checked this option and found that it is strongly biased in time.
-We counted mentions of the years 2000--2023 in the first 6M lines
+This option was checked and found to be strongly biased in time.
+Mentions of the years 2000--2023 were counted in the first 6M lines
 and in the random sample (Table~\ref{tab:years}).
 
 \begin{table}[h]
@@ -74,7 +75,7 @@ Most mentioned year & 2009 & 2014 \\
 \end{table}
 
 The first lines are mostly news from 2006--2011, while the whole corpus is mostly news from 2014--2021.
-So we use the random sample. It has 6,311,229 lines.
+So the random sample is used. It has 6,311,229 lines.
 Note that even the full corpus has few very recent texts (2023 has only 0.6\% of year mentions).
 
 \subsection{Preprocessing}
@@ -92,10 +93,10 @@ This is important: the LM must see the candidates in the same form as the traini
 \item Shuffle the sentences (seed 42) and cut nested splits: 10\% $\subset$ 50\% $\subset$ 100\%.
 \end{enumerate}
 
-We chose these rules after looking at the evaluation set.
-It writes numbers as digits (\ua{4 країн}) and has Latin words (\ua{Apple}, \ua{EURO}), so we keep both.
-It uses two apostrophe types, while the corpus uses one, so we unify them.
-Some headlines contain website symbols (\ua{\{Львів\} ⇒ ≺\{22.05.2019\}≻}), and we remove them.
+These rules were chosen after looking at the evaluation set.
+It writes numbers as digits (\ua{4 країн}) and has Latin words (\ua{Apple}, \ua{EURO}), so both are kept.
+It uses two apostrophe types, while the corpus uses one, so they are unified.
+Some headlines contain website symbols (\ua{\{Львів\}} $\Rightarrow$ $\prec$\ua{\{22.05.2019\}}$\succ$), and they are removed.
 
 \begin{table}[h]
 \centering
@@ -116,35 +117,35 @@ Split & Sentences & Tokens & Vocabulary \\
 
 \subsection{Language models}
 
-We built KenLM from source and trained 9 models with \texttt{lmplz -o N}
+KenLM was built from source, and 9 models were trained with \texttt{lmplz -o N}
 (orders 1, 2, 3 on each split; default modified Kneser-Ney smoothing).
-Then we converted each model to the binary format with \texttt{build\_binary}.
+Then each model was converted to the binary format with \texttt{build\_binary}.
 
 KenLM can train a 1-gram model, but it cannot load a model with order below 2.
-To solve this, we add one unused bigram (\texttt{</s> <s>}) to each 1-gram ARPA file.
+To solve this, one unused bigram (\texttt{</s> <s>}) is added to each 1-gram ARPA file.
 This bigram is never queried, because a sentence never continues after \texttt{</s>}.
 For every real word, KenLM backs off to the unigram probability with a zero backoff weight.
 So the scores stay pure unigram scores.
-We checked this: KenLM scores and manual sums of unigram probabilities are identical.
+This was checked: KenLM scores and manual sums of unigram probabilities are identical.
 
 \subsection{Scoring and selection}
 
-For each normalized candidate $s$ with $N$ words, we compute
+For each normalized candidate $s$ with $N$ words, the following values are computed:
 \[
 \log_{10} P(s) = \texttt{model.score}(s,\ \texttt{bos=True},\ \texttt{eos=True}), \qquad
 \mathrm{PPL}(s) = 10^{-\log_{10} P(s) / N}.
 \]
-We select the candidate with the lowest perplexity.
+The candidate with the lowest perplexity is selected.
 
 \textbf{Exact match.} The selection is correct if \texttt{normalize(selected)} equals \texttt{normalize(reference)}.
-We compare normalized text because the LM only sees normalized text.
+Normalized text is compared because the LM only sees normalized text.
 In 78 records, some candidates differ from the reference only by spaces around punctuation
-(\ua{\$ 2} and \ua{\$2}). The LM cannot tell them apart, so we do not count them as errors.
+(\ua{\$ 2} and \ua{\$2}). The LM cannot tell them apart, so they are not counted as errors.
 
 \textbf{Ties.} Sometimes different candidates get exactly the same perplexity.
 This happens mostly when their wrong words are all unknown to the model (\texttt{<unk>}).
 The reference is always candidate 0, so taking the first minimum would always select it and give free correct answers.
-We break ties at random instead (seed 42).
+Instead, ties are broken at random (seed 42).
 
 \section{Results}
 
@@ -206,7 +207,7 @@ Order & 10\% & 50\% & 100\% \\
 \subsection{Are the differences real?}
 
 The test set has only 500 records, so one record is 0.2 points.
-To compare two models, we count the records where they disagree and use McNemar's exact test
+To compare two models, the records where they disagree are counted, and McNemar's exact test is used
 (Table~\ref{tab:mcnemar}). If two models were equally good, these records would split about 50/50.
 
 \begin{table}[h]
@@ -230,7 +231,7 @@ The difference between 1-gram and 2-gram is clearly real.
 The difference between 2-gram and 3-gram is not: they disagree on fewer than 20 records, and these split almost evenly.
 The effect of corpus size is significant for 3-gram ($p = 0.044$), but not for 2-gram ($p = 0.154$).
 
-\section{Error Analysis}
+\section{Error Analysis}\label{sec:errors}
 
 \subsection{Where the language model works}
 
@@ -251,7 +252,7 @@ Typical cases:
 
 \subsection{Where the language model fails}
 
-We grouped the 56 errors of the best model (3-gram, 100\%) into four types (Table~\ref{tab:errors}).
+The 56 errors of the best model were grouped (3-gram, 100\%) into four types (Table~\ref{tab:errors}).
 
 \begin{table}[h]
 \centering
@@ -279,12 +280,12 @@ Also, perplexity is divided by the number of words, and the split version has on
 Both effects make the split version win
 (for \ua{дніпро-1}: perplexity 78,877 for the reference and 26,823 for the split version).
 These candidates contain the same words as the reference.
-If we counted them as correct, the 3-gram accuracy would be $(444 + 26)/500 = 0.940$.
+If they were counted as correct, the 3-gram accuracy would be $(444 + 26)/500 = 0.940$.
 
 \textbf{Longer candidates (24 errors).}
 The selected candidate has an extra or repeated word: \ua{в в літаку}, \ua{відео відео}, \ua{це ж московські}.
 A short frequent word (\ua{в}, \ua{ж}, \ua{і}) has a high probability.
-When we divide by $N$, it can lower the average perplexity of the whole sentence.
+When the score is divided by $N$, this word can lower the average perplexity of the whole sentence.
 This is a known weakness of length-normalized perplexity.
 The 2-gram and 3-gram models fix most of these errors (90 $\rightarrow$ 24), but not all.
 
@@ -305,10 +306,10 @@ An n-gram model measures fluency, not meaning, so it cannot detect this error.
 
 \section{Bonus: Comparison with a Large Language Model}
 
-We compared the best n-gram model with a small open LLM, Qwen2.5-1.5B (1.5B parameters, fp16, Apple GPU via MPS).
+The best n-gram model was compared with a small open LLM, Qwen2.5-1.5B (1.5B parameters, fp16, Apple GPU via MPS).
 Both models score the same normalized candidates with the same rule:
 perplexity per word, lowest wins, random tie-breaking with seed 42.
-For the LLM, we add an end-of-text token at the start and at the end of the sentence, like \texttt{bos} and \texttt{eos} in KenLM.
+For the LLM, an end-of-text token is added at the start and at the end of the sentence, like \texttt{bos} and \texttt{eos} in KenLM.
 
 \begin{table}[h]
 \centering
@@ -316,12 +317,12 @@ For the LLM, we add an end-of-text token at the start and at the end of the sent
 \toprule
  & KenLM 3-gram (100\%) & Qwen2.5-1.5B \\
 \midrule
-Accuracy                 & 0.888 & \TBD{} \\
-Load time                & \TBD{} & \TBD{} \\
-Scoring time (4,000 sentences) & \TBD{} & \TBD{} \\
-Time per sentence        & \TBD{} & \TBD{} \\
-Model size               & 1.3\,GB & \TBD{} \\
-Peak process memory      & \TBD{} & \TBD{} \\
+Accuracy                 & 0.888 & 0.508 \\
+Load time                & 0.57\,s & 6.74\,s \\
+Scoring time (4,000 sentences) & 0.069\,s & 211.8\,s \\
+Time per sentence        & 0.02\,ms & 53\,ms \\
+Model size               & 1.3\,GB & 2.9\,GB \\
+Peak process memory      & 0.7\,GB & 2.9\,GB \\
 Hardware                 & CPU, 1 thread & Apple GPU (MPS) \\
 \bottomrule
 \end{tabular}
@@ -329,7 +330,45 @@ Hardware                 & CPU, 1 thread & Apple GPU (MPS) \\
 \label{tab:bonus}
 \end{table}
 
-\TBD{discussion of accuracy, speed and memory after the run}
+Scoring time includes the cleaning of the candidates with \texttt{normalize()}.
+Model size is the binary file for KenLM and the weights in memory for the LLM.
+Peak memory is measured for the whole Python process, so the LLM value also includes KenLM.
+It changes a little between runs, so it is only approximate.
+
+\textbf{Accuracy.}
+The LLM is much worse: 0.508 against 0.888.
+It is still far better than a random choice (about 0.125 for 8 candidates).
+A numeric problem with fp16 was checked: none of the 4,000 LLM scores is NaN or infinite.
+So the low accuracy is a real result for this setup.
+The LLM makes 246 errors: 141 longer, 71 word, 31 split and 3 shorter.
+
+\textbf{Why the LLM fails.}
+\begin{itemize}
+\item \textbf{Repeated words.} Many longer errors are repetitions, for example
+      \ua{партії бройлери \underline{бройлери}} and \ua{відомої \underline{відомої}}.
+      An LLM can easily predict a word that it has just seen, so a repeated word costs very little.
+      But it adds one more word to $N$, so the perplexity per word goes down.
+      This is the same side effect of length normalization as in Section~\ref{sec:errors}, but much stronger.
+\item \textbf{Misspelled words.} An LLM splits every word into subword tokens, so it has no unknown words.
+      A misspelled word is not punished as strongly as an \texttt{<unk>} in KenLM.
+      Some selected errors look like Russian spelling, for example \ua{ліквидував} instead of \ua{ліквідував}
+      and \ua{хитів} instead of \ua{хітів}. Maybe the model saw much more Russian than Ukrainian text, but this was not checked.
+\item \textbf{Input format.} The candidates are lowercase and have no punctuation.
+      This is unusual text for an LLM, and it is probably one more reason for the low scores.
+\end{itemize}
+The LLM perplexities are very large (millions per word), because the log-probability is a sum over subword tokens,
+but it is divided by the number of words, as the assignment requires.
+Another normalization (per token, or no normalization) could work better for an LLM. This was not tested.
+
+\textbf{Speed and memory.}
+KenLM is about 3,000 times faster (0.02\,ms against 53\,ms per sentence), and it runs on one CPU thread.
+The LLM needs a GPU to be usable, and it takes about 4 times more memory.
+KenLM also loads more than 10 times faster.
+
+\textbf{Summary.}
+In this setup, the classical n-gram model is better on all three criteria: accuracy, speed and memory.
+This supports the reasons for classical LMs in ASR given in the assignment.
+A larger LLM with more Ukrainian training data could give better accuracy, but it would be even slower and larger.
 
 \section{Conclusions}
 
@@ -340,6 +379,7 @@ Hardware                 & CPU, 1 thread & Apple GPU (MPS) \\
 \item More training data helps slowly: 10 times more data gives +2 to +3 points for 2- and 3-gram models.
 \item The data must match the task. The first lines of UberText news are old texts, so random sampling is necessary.
       The cleaning of the corpus and of the candidates must be the same.
+\item A small LLM (Qwen2.5-1.5B) is much worse (0.508) and about 3,000 times slower in this setup.
 \item Most remaining errors come from length-normalized perplexity (split words and extra words)
       and from the fact that an n-gram model does not understand meaning (\ua{не вийшла} vs \ua{вийшла}).
 \end{itemize}
@@ -349,7 +389,7 @@ Hardware                 & CPU, 1 thread & Apple GPU (MPS) \\
 All code and instructions to reproduce the results are in the repository:
 \texttt{preprocess.py} (cleaning and splits), \texttt{train.sh} (KenLM training),
 \texttt{score.py} (rescoring and accuracy), \texttt{compare.py} (McNemar test),
-\texttt{errors.py} (error analysis), \texttt{bonus.py} (LLM comparison).
-\TBD{repository link}
+\texttt{errors.py} (error analysis), \texttt{bonus.py} (LLM comparison), \texttt{export\_errors.py} (all errors of KenLM and the LLM in \texttt{results/errors.xlsx}).
+\url{https://github.com/juliatvenko/ucu-nlp-hw1-asr-rescoring}
 
 \end{document}
