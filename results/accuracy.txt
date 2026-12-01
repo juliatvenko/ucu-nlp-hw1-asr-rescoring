@@ -1,0 +1,15 @@
+1gram_10: accuracy 0.740  (370/500), ties 17
+2gram_10: accuracy 0.864  (432/500), ties 20
+3gram_10: accuracy 0.860  (430/500), ties 19
+1gram_50: accuracy 0.742  (371/500), ties 5
+2gram_50: accuracy 0.882  (441/500), ties 8
+3gram_50: accuracy 0.876  (438/500), ties 8
+1gram_100: accuracy 0.746  (373/500), ties 2
+2gram_100: accuracy 0.884  (442/500), ties 4
+3gram_100: accuracy 0.888  (444/500), ties 3
+
+Accuracy by n-gram order (rows) and corpus size (columns)
+order      10%      50%     100%
+1-gram   0.740    0.742    0.746
+2-gram   0.864    0.882    0.884
+3-gram   0.860    0.876    0.888

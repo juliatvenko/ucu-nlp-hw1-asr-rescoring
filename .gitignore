@@ -1,0 +1,9 @@
+kenlm/
+data/*
+!data/ua_asr_hypotheses_500.jsonl
+models/
+*.arpa
+*.binary
+__pycache__/
+.DS_Store
+.claude/

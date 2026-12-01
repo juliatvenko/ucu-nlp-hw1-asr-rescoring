@@ -1,0 +1,6 @@
+   model A    model B  only A right  only B right  p-value
+ 1gram_100  2gram_100            13            82  0.000
+  2gram_10   3gram_10             8             6  0.791
+ 2gram_100  3gram_100             8            10  0.815
+  2gram_10  2gram_100            15            25  0.154
+  3gram_10  3gram_100            14            28  0.044
