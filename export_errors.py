@@ -1,19 +1,21 @@
-"""Export the wrong selections of KenLM (3gram_100) and the LLM to one Excel file.
+"""Export the wrong selections of KenLM (3gram_100) and the LLMs to one Excel file.
 
 One sheet per model, one row per error: reference, selected candidate, error type,
 the words that differ, a short reason, and both perplexities. A summary sheet counts the types.
 
-Usage: python export_errors.py   (run after score.py and bonus.py)
+Usage: python export_errors.py   (run after score.py and bonus.py; an LLM without results is skipped)
 Output: results/errors.xlsx
 """
 import difflib
 import json
+import os
 import re
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
-MODELS = {"KenLM 3gram_100": "3gram_100", "LLM Qwen2.5-1.5B": "llm"}
+MODELS = {"KenLM 3gram_100": "3gram_100", "LLM Qwen2.5-1.5B": "qwen", "LLM MamayLM-4B": "mamay"}
+MODELS = {name: m for name, m in MODELS.items() if os.path.exists(f"results/{m}.jsonl")}
 TYPES = ["split", "longer", "shorter", "word"]
 REASONS = {
     "split": "A word with '-' or ' is split into parts. The parts are frequent, "
@@ -97,17 +99,18 @@ summary.append(["Error type"] + list(MODELS))
 for i, t in enumerate(TYPES, start=2):
     summary.append([t] + [f"=COUNTIF('{name}'!D:D,A{i})" for name in MODELS])
 total = len(TYPES) + 2
-summary.append(["Total errors"] + [f"=SUM({c}2:{c}{total - 1})" for c in "BC"])
-summary.append(["Accuracy (500 records)"] + [f"=1-{c}{total}/500" for c in "BC"])
+cols = "BCD"[:len(MODELS)]
+summary.append(["Total errors"] + [f"=SUM({c}2:{c}{total - 1})" for c in cols])
+summary.append(["Accuracy (500 records)"] + [f"=1-{c}{total}/500" for c in cols])
 summary.append([])
-summary.append(["Source: results/3gram_100.jsonl (score.py) and results/llm.jsonl (bonus.py)."])
+summary.append(["Source: results/3gram_100.jsonl (score.py) and results/<llm>.jsonl (bonus.py)."])
 style_header(summary)
 for row in summary.iter_rows(min_row=2):
     for cell in row:
         cell.font = Font(name=FONT, bold=cell.row in (total, total + 1))
-for c in "BC":
+for c in cols:
     summary[f"{c}{total + 1}"].number_format = "0.000"
-for col, width in zip("ABC", [24, 20, 20]):
+for col, width in zip("ABCD", [24, 20, 20, 20]):
     summary.column_dimensions[col].width = width
 
 wb.save("results/errors.xlsx")

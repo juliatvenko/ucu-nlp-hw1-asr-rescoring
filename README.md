@@ -25,8 +25,8 @@ More details: `docs/corpus.md` (data and models), `docs/results.md` (method and 
 | `score.py` | Scores the candidates, selects the lowest perplexity, computes exact-match accuracy |
 | `compare.py` | Compares pairs of models (McNemar exact test) |
 | `errors.py` | Groups errors into types and prints examples |
-| `bonus.py` | Compares KenLM with a small LLM (Qwen2.5-1.5B): accuracy, speed, memory |
-| `export_errors.py` | Writes the errors of KenLM 3gram_100 and the LLM to `results/errors.xlsx` |
+| `bonus.py` | Compares KenLM with an LLM (Qwen2.5-1.5B or MamayLM-Gemma-3-4B): accuracy, speed, memory |
+| `export_errors.py` | Writes the errors of KenLM 3gram_100 and the LLMs to `results/errors.xlsx` |
 | `data/ua_asr_hypotheses_500.jsonl` | Evaluation set: 500 records, a reference and 8 candidates each |
 
 Large files (corpus, models) are not in the repository. The steps below recreate them.
@@ -76,7 +76,8 @@ bash train.sh
 python score.py | tee results/accuracy.txt
 python compare.py | tee results/compare.txt
 python errors.py | tee results/errors.txt
-python bonus.py | tee results/bonus.txt
+python bonus.py qwen | tee results/bonus.txt
+python bonus.py mamay | tee results/bonus_mamay.txt
 python export_errors.py
 ```
 

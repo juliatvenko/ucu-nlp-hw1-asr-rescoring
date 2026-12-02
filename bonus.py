@@ -4,13 +4,15 @@ Both models score the same normalized candidates with the same rule:
 perplexity = 10^(-log10 P / N), N = number of words; lowest perplexity wins;
 ties are broken at random (seed 42).
 
-Usage: python bonus.py   (run alone, so the timings are not disturbed)
+Usage: python bonus.py qwen    (or: python bonus.py mamay)
+Run alone, so the timings are not disturbed.
 """
 import json
 import math
 import os
 import random
 import resource
+import sys
 import time
 
 import kenlm
@@ -21,7 +23,15 @@ from preprocess import normalize
 
 DATA = "data/ua_asr_hypotheses_500.jsonl"
 KENLM_MODEL = "models/3gram_100.binary"
-LLM = "Qwen/Qwen2.5-1.5B"
+# name -> (Hugging Face model, dtype, start token)
+# Qwen has no <bos> token, so an end-of-text token marks the start (like <s> in KenLM).
+# Gemma-based MamayLM must start with <bos>; it is unstable in fp16, so we use bf16.
+LLMS = {
+    "qwen": ("Qwen/Qwen2.5-1.5B", torch.float16, "eos"),
+    "mamay": ("INSAIT-Institute/MamayLM-Gemma-3-4B-IT-v1.0", torch.bfloat16, "bos"),
+}
+NAME = sys.argv[1] if len(sys.argv) > 1 else "qwen"
+LLM, DTYPE, START = LLMS[NAME]
 DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 
 records = [json.loads(line) for line in open(DATA, encoding="utf-8")]
@@ -79,14 +89,15 @@ report("KenLM 3gram_100", load_s, run_s, acc, os.path.getsize(KENLM_MODEL) / 2**
 # LLM
 t = time.perf_counter()
 tok = AutoTokenizer.from_pretrained(LLM)
-model = AutoModelForCausalLM.from_pretrained(LLM, dtype=torch.float16).to(DEVICE).eval()
+model = AutoModelForCausalLM.from_pretrained(LLM, dtype=DTYPE).to(DEVICE).eval()
 load_s = time.perf_counter() - t
 weights_mb = sum(p.numel() * p.element_size() for p in model.parameters()) / 2**20
 
 
 def llm_log10p(sent):
-    """log10 P(sentence), with an end-of-text token on both sides (like bos/eos in KenLM)."""
-    ids = [tok.eos_token_id] + tok(sent).input_ids + [tok.eos_token_id]
+    """log10 P(sentence), with a start token and an end-of-text token (like bos/eos in KenLM)."""
+    start = tok.bos_token_id if START == "bos" else tok.eos_token_id
+    ids = [start] + tok(sent, add_special_tokens=False).input_ids + [tok.eos_token_id]
     ids = torch.tensor([ids], device=DEVICE)
     with torch.no_grad():
         logits = model(ids).logits[0, :-1].float()
@@ -95,7 +106,7 @@ def llm_log10p(sent):
 
 
 t = time.perf_counter()
-acc = accuracy(llm_log10p, "results/llm.jsonl")
+acc = accuracy(llm_log10p, f"results/{NAME}.jsonl")
 run_s = time.perf_counter() - t
-report(f"LLM {LLM} ({DEVICE}, fp16)", load_s, run_s, acc, weights_mb)
+report(f"LLM {LLM} ({DEVICE}, {str(DTYPE).replace('torch.', '')})", load_s, run_s, acc, weights_mb)
 print(f"LLM scores that are NaN or inf: {non_finite} of {sum(len(r['hypotheses']) for r in records)}")

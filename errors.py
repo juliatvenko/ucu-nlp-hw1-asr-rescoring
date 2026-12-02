@@ -65,12 +65,14 @@ for u in fixed[:5]:
     show("1gram_100", results["1gram_100"][u])
     show("2gram_100", results["2gram_100"][u])
 
-# Bonus: the same error types for the LLM (results/llm.jsonl is written by bonus.py)
-if os.path.exists("results/llm.jsonl"):
-    llm_errors = [r for r in load("llm").values() if not r["correct"]]
+# Bonus: the same error types for the LLMs (results/<llm>.jsonl is written by bonus.py)
+for llm in ["qwen", "mamay"]:
+    if not os.path.exists(f"results/{llm}.jsonl"):
+        continue
+    llm_errors = [r for r in load(llm).values() if not r["correct"]]
     counts = Counter(error_type(r["reference"], r["selected"]) for r in llm_errors)
-    print(f"\nLLM: {len(llm_errors)} errors, {dict(counts.most_common())}")
+    print(f"\nLLM {llm}: {len(llm_errors)} errors, {dict(counts.most_common())}")
     for t in ["split", "longer", "shorter", "word"]:
-        print(f"\n== LLM {t}")
+        print(f"\n== {llm} {t}")
         for r in [r for r in llm_errors if error_type(r["reference"], r["selected"]) == t][:4]:
-            show("llm", r)
+            show(llm, r)
